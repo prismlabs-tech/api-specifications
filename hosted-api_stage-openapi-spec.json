@@ -689,7 +689,7 @@
         ]
       },
       "patch": {
-        "description": "\nThis operation updates the **body fat method** configuration of a specific **scan**.\n\nOptionally, you can use the `unit-system` query parameter to receive values in **metric** or **imperial** units.\n",
+        "description": "\nThis operation updates the **body fat method** configuration of a specific **scan**.\n\nThe body fat method of a scan created with assetConfigId `kermes-1-0-config` cannot be changed; the request is answered with a 400.\n\nOptionally, you can use the `unit-system` query parameter to receive values in **metric** or **imperial** units.\n",
         "operationId": "BodyfatController_update_1",
         "parameters": [
           {
@@ -892,7 +892,7 @@
     },
     "/body-shape-prediction": {
       "post": {
-        "description": "This operation registers a new **Future Me** body shape prediction for a specific scan.\n\nUse this endpoint to simulate how a user's body shape and composition could change for a given goal (for example, a lower target weight or body fat percentage).\n\n**Note:** Either a target weight **or** a target body fat percentage must be specified, but not both at the same time.",
+        "description": "This operation registers a new **Future Me** body shape prediction for a specific scan.\n\nUse this endpoint to simulate how a user's body shape and composition could change for a given goal (for example, a lower target weight or body fat percentage).\n\n**Note:** Either a target weight **or** a target body fat percentage must be specified, but not both at the same time.\n\nFuture Me is not available for a scan created with assetConfigId `kermes-1-0-config` or `a7224818-b0ee-44ee-9984-1c47b086d269`. The second is what a scan gets when `assetConfigId` is omitted. The request is answered with a 400.",
         "operationId": "BodyShapePredictionController_create_1",
         "parameters": [
           {
@@ -1118,7 +1118,7 @@
     },
     {
       "name": "Scans",
-      "description": "### Create and manage body scans for users.\n\nEach scan generates body measurements, body composition metrics, various 3D and image assets, and can further generate **Future Me** predictions.\nScans are always linked to a specific user and can be created, queried, and deleted independently of other scans.\n\nCommon configurations:\n- Default Native Pipeline: assetConfigId == \"25f6d3a6-a634-40c3-8452-0342bee242d0\"\n- Default Web Pipeline: assetConfigId == \"ee651a9e-6de1-4621-a5c9-5d31ca874718\"\n- Legacy Native Pipeline: assetConfigId == \"c979ab6b-e46b-4c1c-89e1-bb02435b5cbf\"\n\nAll Scans endpoints require the following headers:\n```http\naccept: application/json;v=1\nauthorization: Bearer {{API_KEY}}\ncontent-type: application/json\n```\nReplace `{{API_KEY}}` with your Prism API key for the selected environment.",
+      "description": "### Create and manage body scans for users.\n\nEach scan generates body measurements, body composition metrics, various 3D and image assets, and can further generate **Future Me** predictions.\nScans are always linked to a specific user and can be created, queried, and deleted independently of other scans.\n\nCommon configurations:\n- Default Native Pipeline: assetConfigId == \"25f6d3a6-a634-40c3-8452-0342bee242d0\"\n- Default Web Pipeline: assetConfigId == \"ee651a9e-6de1-4621-a5c9-5d31ca874718\"\n- Legacy Native Pipeline: assetConfigId == \"c979ab6b-e46b-4c1c-89e1-bb02435b5cbf\"\n- Kermes 1.0 Pipeline (native and web captures): assetConfigId == \"kermes-1-0-config\"\n\nAll Scans endpoints require the following headers:\n```http\naccept: application/json;v=1\nauthorization: Bearer {{API_KEY}}\ncontent-type: application/json\n```\nReplace `{{API_KEY}}` with your Prism API key for the selected environment.",
       "parent": "Prism Hosted API"
     },
     {
@@ -1575,8 +1575,7 @@
           },
           "assetConfigId": {
             "type": "string",
-            "format": "uuid",
-            "description": "The asset configuration applied to this scan.\n\nUse this ID to control which assets (models, images, etc.) are generated for the scan.\n\nCommon configurations:\n- Default Native Pipeline: assetConfigId == \"25f6d3a6-a634-40c3-8452-0342bee242d0\"\n- Default Web Pipeline: assetConfigId == \"ee651a9e-6de1-4621-a5c9-5d31ca874718\"\n- Legacy Native Pipeline: assetConfigId == \"c979ab6b-e46b-4c1c-89e1-bb02435b5cbf\"",
+            "description": "The asset configuration applied to this scan.\n\nUse this ID to control which assets (models, images, etc.) are generated for the scan.\n\nCommon configurations:\n- Default Native Pipeline: assetConfigId == \"25f6d3a6-a634-40c3-8452-0342bee242d0\"\n- Default Web Pipeline: assetConfigId == \"ee651a9e-6de1-4621-a5c9-5d31ca874718\"\n- Legacy Native Pipeline: assetConfigId == \"c979ab6b-e46b-4c1c-89e1-bb02435b5cbf\"\n- Kermes 1.0 Pipeline (native and web captures): assetConfigId == \"kermes-1-0-config\"",
             "example": "25f6d3a6-a634-40c3-8452-0342bee242d0"
           },
           "bodyfatMethod": {
@@ -1588,12 +1587,13 @@
               "coco",
               "coco_bri",
               "coco_legacy",
+              "coco_zero_auto",
               "coco2",
               "coco2_oc",
               "extended_navy_thinboost",
               "tina_fit"
             ],
-            "description": "The body fat method applied to this scan.",
+            "description": "The body fat method applied to this scan. A scan created with assetConfigId `kermes-1-0-config` supports only `coco_zero_auto` and uses it when this field is omitted. No other asset configuration supports `coco_zero_auto`.",
             "example": "coco"
           }
         },
@@ -1880,6 +1880,7 @@
               "coco",
               "coco_bri",
               "coco_legacy",
+              "coco_zero_auto",
               "coco2",
               "coco2_oc",
               "extended_navy_thinboost",
@@ -1998,7 +1999,7 @@
           },
           "assetConfigId": {
             "type": "string",
-            "description": "The asset configuration applied to this scan.\n\nUse this ID to control which assets (models, images, etc.) are generated for the scan.\n\nCommon configurations:\n- Default Native Pipeline: assetConfigId == \"25f6d3a6-a634-40c3-8452-0342bee242d0\"\n- Default Web Pipeline: assetConfigId == \"ee651a9e-6de1-4621-a5c9-5d31ca874718\"\n- Legacy Native Pipeline: assetConfigId == \"c979ab6b-e46b-4c1c-89e1-bb02435b5cbf\"",
+            "description": "The asset configuration applied to this scan.\n\nUse this ID to control which assets (models, images, etc.) are generated for the scan.\n\nCommon configurations:\n- Default Native Pipeline: assetConfigId == \"25f6d3a6-a634-40c3-8452-0342bee242d0\"\n- Default Web Pipeline: assetConfigId == \"ee651a9e-6de1-4621-a5c9-5d31ca874718\"\n- Legacy Native Pipeline: assetConfigId == \"c979ab6b-e46b-4c1c-89e1-bb02435b5cbf\"\n- Kermes 1.0 Pipeline (native and web captures): assetConfigId == \"kermes-1-0-config\"",
             "example": "25f6d3a6-a634-40c3-8452-0342bee242d0"
           },
           "weight": {
@@ -2194,7 +2195,7 @@
           "stripes": {
             "type": "string",
             "nullable": true,
-            "description": "The body stripes as OBJ files (ZIP). Only produced for the Kickemuit asset configurations, assetConfigId `1e3ca583-e7e2-40df-9ab3-c0f644c8343f` or `12b83e6c-7c76-46e3-ae82-26b3a87ce11c`; for any other configuration the URL never resolves. The signed URL is always returned and is valid for one hour, but it only resolves once the underlying file exists; until then the request fails.",
+            "description": "The body stripes as OBJ files (ZIP). Only produced for the Kickemuit and Kermes asset configurations, assetConfigId `1e3ca583-e7e2-40df-9ab3-c0f644c8343f`, `12b83e6c-7c76-46e3-ae82-26b3a87ce11c` or `kermes-1-0-config`; for any other configuration the URL never resolves. The signed URL is always returned and is valid for one hour, but it only resolves once the underlying file exists; until then the request fails.",
             "example": "https://signed-url"
           },
           "captureVideo": {
@@ -2226,12 +2227,13 @@
               "coco",
               "coco_bri",
               "coco_legacy",
+              "coco_zero_auto",
               "coco2",
               "coco2_oc",
               "extended_navy_thinboost",
               "tina_fit"
             ],
-            "description": "A new bodyfat method to to use for the scan",
+            "description": "A new bodyfat method to to use for the scan. The method of a scan created with assetConfigId `kermes-1-0-config` cannot be changed. `coco_zero_auto` is not accepted as a new method for any scan.",
             "example": "coco"
           }
         },
