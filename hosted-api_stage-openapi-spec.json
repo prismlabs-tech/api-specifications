@@ -1872,7 +1872,8 @@
           },
           "fullBodyVolume": {
             "type": "number",
-            "description": "Total body volume in cubic metres (metric) or cubic feet (imperial)."
+            "deprecated": true,
+            "description": "Deprecated. Always -1: body volume is no longer provided. This field will be removed from the response in a future release; do not read it."
           }
         },
         "required": [
