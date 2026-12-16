@@ -607,7 +607,8 @@
                 "material",
                 "texture",
                 "stripes",
-                "capture-video"
+                "capture-video",
+                "future-me-slider"
               ],
               "type": "string",
               "example": "preview-image"
@@ -689,7 +690,7 @@
         ]
       },
       "patch": {
-        "description": "\nThis operation updates the **body fat method** configuration of a specific **scan**.\n\nOptionally, you can use the `unit-system` query parameter to receive values in **metric** or **imperial** units.\n",
+        "description": "\nThis operation updates the **body fat method** configuration of a specific **scan**.\n\nThe body fat method of a scan created with assetConfigId `kermes-1-0-config` cannot be changed; the request is answered with a 400.\n\nOptionally, you can use the `unit-system` query parameter to receive values in **metric** or **imperial** units.\n",
         "operationId": "BodyfatController_update_1",
         "parameters": [
           {
@@ -892,7 +893,7 @@
     },
     "/body-shape-prediction": {
       "post": {
-        "description": "This operation registers a new **Future Me** body shape prediction for a specific scan.\n\nUse this endpoint to simulate how a user's body shape and composition could change for a given goal (for example, a lower target weight or body fat percentage).\n\n**Note:** Either a target weight **or** a target body fat percentage must be specified, but not both at the same time.",
+        "description": "This operation registers a new **Future Me** body shape prediction for a specific scan.\n\nUse this endpoint to simulate how a user's body shape and composition could change for a given goal (for example, a lower target weight or body fat percentage).\n\n**Note:** Either a target weight **or** a target body fat percentage must be specified, but not both at the same time.\n\nThis endpoint cannot be called for a scan created with assetConfigId `kermes-1-0-config` or `a7224818-b0ee-44ee-9984-1c47b086d269`; the request is answered with a 400. A Kermes scan gets its Future Me from the scan itself, as the `futureMeSlider` asset of `GET /scans/{scanId}/asset-urls`. The second id is what a scan gets when `assetConfigId` is omitted, and such a scan has no Future Me.",
         "operationId": "BodyShapePredictionController_create_1",
         "parameters": [
           {
@@ -1118,7 +1119,7 @@
     },
     {
       "name": "Scans",
-      "description": "### Create and manage body scans for users.\n\nEach scan generates body measurements, body composition metrics, various 3D and image assets, and can further generate **Future Me** predictions.\nScans are always linked to a specific user and can be created, queried, and deleted independently of other scans.\n\nCommon configurations:\n- Default Native Pipeline: assetConfigId == \"25f6d3a6-a634-40c3-8452-0342bee242d0\"\n- Default Web Pipeline: assetConfigId == \"ee651a9e-6de1-4621-a5c9-5d31ca874718\"\n- Legacy Native Pipeline: assetConfigId == \"c979ab6b-e46b-4c1c-89e1-bb02435b5cbf\"\n\nAll Scans endpoints require the following headers:\n```http\naccept: application/json;v=1\nauthorization: Bearer {{API_KEY}}\ncontent-type: application/json\n```\nReplace `{{API_KEY}}` with your Prism API key for the selected environment.",
+      "description": "### Create and manage body scans for users.\n\nEach scan generates body measurements, body composition metrics, various 3D and image assets, and can further generate **Future Me** predictions.\nScans are always linked to a specific user and can be created, queried, and deleted independently of other scans.\n\nCommon configurations:\n- Default Native Pipeline: assetConfigId == \"25f6d3a6-a634-40c3-8452-0342bee242d0\"\n- Default Web Pipeline: assetConfigId == \"ee651a9e-6de1-4621-a5c9-5d31ca874718\"\n- Legacy Native Pipeline: assetConfigId == \"c979ab6b-e46b-4c1c-89e1-bb02435b5cbf\"\n- Kermes 1.0 Pipeline (native and web captures): assetConfigId == \"kermes-1-0-config\"\n\nAll Scans endpoints require the following headers:\n```http\naccept: application/json;v=1\nauthorization: Bearer {{API_KEY}}\ncontent-type: application/json\n```\nReplace `{{API_KEY}}` with your Prism API key for the selected environment.",
       "parent": "Prism Hosted API"
     },
     {
@@ -1133,7 +1134,7 @@
     },
     {
       "name": "Future Me",
-      "description": "### Create Future Me predictions based on user scans.\n\nUse these endpoints to generate **Future Me** predictions that simulate how a user’s body shape and composition could change under different target conditions (for example, a lower body weight or body fat percentage).\nPredictions are always linked to an existing scan and can be queried or deleted independently of other scans.\n\nAll Future Me endpoints require the following headers:\n```http\naccept: application/json;v=1\nauthorization: Bearer {{API_KEY}}\ncontent-type: application/json\n```\nReplace `{{API_KEY}}` with your Prism API key for the selected environment.",
+      "description": "### Create Future Me predictions based on user scans.\n\nUse these endpoints to generate **Future Me** predictions that simulate how a user’s body shape and composition could change under different target conditions (for example, a lower body weight or body fat percentage).\nPredictions are always linked to an existing scan and can be queried or deleted independently of other scans.\n\nA scan created with assetConfigId `kermes-1-0-config` gets its Future Me from the scan itself, as the `futureMeSlider` asset; these endpoints refuse it.\n\nAll Future Me endpoints require the following headers:\n```http\naccept: application/json;v=1\nauthorization: Bearer {{API_KEY}}\ncontent-type: application/json\n```\nReplace `{{API_KEY}}` with your Prism API key for the selected environment.",
       "parent": "Prism Hosted API"
     },
     {
@@ -1227,6 +1228,20 @@
         },
         "required": [
           "accepted"
+        ]
+      },
+      "UserAttributionDto": {
+        "type": "object",
+        "properties": {
+          "promotionCode": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "The promotion code agreed with Prism for the offer the user signed up through. Recorded only when the user is created. A later `POST` for the same token ignores the code and returns the one recorded at creation, or `null` if there was none. `PATCH` does not accept it. Must not contain email addresses or other PII.",
+            "example": "xx-intro-2026-12"
+          }
+        },
+        "required": [
+          "promotionCode"
         ]
       },
       "UpsertUserDto": {
@@ -1333,6 +1348,19 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/UserTerms"
+              }
+            ]
+          },
+          "attribution": {
+            "nullable": true,
+            "description": "How the user came to your integration. Used only when the user is created. Omitting it or sending `null` records nothing.",
+            "example": {
+              "promotionCode": "xx-intro-2026-12"
+            },
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserAttributionDto"
               }
             ]
           }
@@ -1446,6 +1474,19 @@
             "type": "boolean",
             "description": "Whether the user agrees that their data may be used for research. If Prism has excluded your account from research, the stored value is always `false`: `true` is stored as `false`, and a `PATCH` that omits this field stores `false`. Otherwise Prism stores the value you send, and a `PATCH` that omits this field leaves the stored value unchanged.",
             "example": true
+          },
+          "attribution": {
+            "nullable": true,
+            "description": "How the user came to your integration, recorded when the user was created. `null` when no promotion code was recorded.",
+            "example": {
+              "promotionCode": "xx-intro-2026-12"
+            },
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserAttributionDto"
+              }
+            ]
           }
         },
         "required": [
@@ -1456,7 +1497,8 @@
           "weight",
           "height",
           "token",
-          "researchConsent"
+          "researchConsent",
+          "attribution"
         ]
       },
       "UpdateUserDto": {
@@ -1575,8 +1617,7 @@
           },
           "assetConfigId": {
             "type": "string",
-            "format": "uuid",
-            "description": "The asset configuration applied to this scan.\n\nUse this ID to control which assets (models, images, etc.) are generated for the scan.\n\nCommon configurations:\n- Default Native Pipeline: assetConfigId == \"25f6d3a6-a634-40c3-8452-0342bee242d0\"\n- Default Web Pipeline: assetConfigId == \"ee651a9e-6de1-4621-a5c9-5d31ca874718\"\n- Legacy Native Pipeline: assetConfigId == \"c979ab6b-e46b-4c1c-89e1-bb02435b5cbf\"",
+            "description": "The asset configuration applied to this scan.\n\nUse this ID to control which assets (models, images, etc.) are generated for the scan.\n\nCommon configurations:\n- Default Native Pipeline: assetConfigId == \"25f6d3a6-a634-40c3-8452-0342bee242d0\"\n- Default Web Pipeline: assetConfigId == \"ee651a9e-6de1-4621-a5c9-5d31ca874718\"\n- Legacy Native Pipeline: assetConfigId == \"c979ab6b-e46b-4c1c-89e1-bb02435b5cbf\"\n- Kermes 1.0 Pipeline (native and web captures): assetConfigId == \"kermes-1-0-config\"",
             "example": "25f6d3a6-a634-40c3-8452-0342bee242d0"
           },
           "bodyfatMethod": {
@@ -1588,12 +1629,13 @@
               "coco",
               "coco_bri",
               "coco_legacy",
+              "coco_zero_auto",
               "coco2",
               "coco2_oc",
               "extended_navy_thinboost",
               "tina_fit"
             ],
-            "description": "The body fat method applied to this scan.",
+            "description": "The body fat method applied to this scan. A scan created with assetConfigId `kermes-1-0-config` supports only `coco_zero_auto` and uses it when this field is omitted. No other asset configuration supports `coco_zero_auto`.",
             "example": "coco"
           }
         },
@@ -1830,7 +1872,8 @@
           },
           "fullBodyVolume": {
             "type": "number",
-            "description": "Total body volume in cubic metres (metric) or cubic feet (imperial)."
+            "deprecated": true,
+            "description": "Deprecated. Always -1: body volume is no longer provided. This field will be removed from the response in a future release; do not read it."
           }
         },
         "required": [
@@ -1880,6 +1923,7 @@
               "coco",
               "coco_bri",
               "coco_legacy",
+              "coco_zero_auto",
               "coco2",
               "coco2_oc",
               "extended_navy_thinboost",
@@ -1998,7 +2042,7 @@
           },
           "assetConfigId": {
             "type": "string",
-            "description": "The asset configuration applied to this scan.\n\nUse this ID to control which assets (models, images, etc.) are generated for the scan.\n\nCommon configurations:\n- Default Native Pipeline: assetConfigId == \"25f6d3a6-a634-40c3-8452-0342bee242d0\"\n- Default Web Pipeline: assetConfigId == \"ee651a9e-6de1-4621-a5c9-5d31ca874718\"\n- Legacy Native Pipeline: assetConfigId == \"c979ab6b-e46b-4c1c-89e1-bb02435b5cbf\"",
+            "description": "The asset configuration applied to this scan.\n\nUse this ID to control which assets (models, images, etc.) are generated for the scan.\n\nCommon configurations:\n- Default Native Pipeline: assetConfigId == \"25f6d3a6-a634-40c3-8452-0342bee242d0\"\n- Default Web Pipeline: assetConfigId == \"ee651a9e-6de1-4621-a5c9-5d31ca874718\"\n- Legacy Native Pipeline: assetConfigId == \"c979ab6b-e46b-4c1c-89e1-bb02435b5cbf\"\n- Kermes 1.0 Pipeline (native and web captures): assetConfigId == \"kermes-1-0-config\"",
             "example": "25f6d3a6-a634-40c3-8452-0342bee242d0"
           },
           "weight": {
@@ -2194,13 +2238,19 @@
           "stripes": {
             "type": "string",
             "nullable": true,
-            "description": "The body stripes as OBJ files (ZIP). Only produced for the Kickemuit asset configurations, assetConfigId `1e3ca583-e7e2-40df-9ab3-c0f644c8343f` or `12b83e6c-7c76-46e3-ae82-26b3a87ce11c`; for any other configuration the URL never resolves. The signed URL is always returned and is valid for one hour, but it only resolves once the underlying file exists; until then the request fails.",
+            "description": "The body stripes as OBJ files (ZIP). Only produced for the Kickemuit and Kermes asset configurations, assetConfigId `1e3ca583-e7e2-40df-9ab3-c0f644c8343f`, `12b83e6c-7c76-46e3-ae82-26b3a87ce11c` or `kermes-1-0-config`; for any other configuration the URL never resolves. The signed URL is always returned and is valid for one hour, but it only resolves once the underlying file exists; until then the request fails.",
             "example": "https://signed-url"
           },
           "captureVideo": {
             "type": "string",
             "nullable": true,
             "description": "A blurred copy of the capture video (MP4), kept for debugging. For a failed scan whose capture data was uploaded it can still be fetched through `GET /scans/{scanId}/asset-urls/capture-video`. The signed URL is always returned and is valid for one hour, but it only resolves once the underlying file exists; until then the request fails.",
+            "example": "https://signed-url"
+          },
+          "futureMeSlider": {
+            "type": "string",
+            "nullable": true,
+            "description": "The Future Me slider data (JSON): the scanned body and a prediction of the leanest and of the heaviest body the slider allows. Each is a full 3D mesh, with the same topology and texture, and its numbers (body fat percentage, weight, BMI). A slider is a linear blend between the scanned body and one end; nothing else is needed. Only computed for the Kermes asset configuration, assetConfigId `kermes-1-0-config`, as part of the scan: no call to `POST /body-shape-prediction` is needed, and none is accepted. Not every such scan has it; for any other configuration the URL never resolves. The signed URL is always returned and is valid for one hour, but it only resolves once the underlying file exists; until then the request fails.",
             "example": "https://signed-url"
           }
         },
@@ -2211,7 +2261,8 @@
           "texture",
           "material",
           "stripes",
-          "captureVideo"
+          "captureVideo",
+          "futureMeSlider"
         ]
       },
       "UpdateBodyfatDto": {
@@ -2226,12 +2277,13 @@
               "coco",
               "coco_bri",
               "coco_legacy",
+              "coco_zero_auto",
               "coco2",
               "coco2_oc",
               "extended_navy_thinboost",
               "tina_fit"
             ],
-            "description": "A new bodyfat method to to use for the scan",
+            "description": "A new bodyfat method to to use for the scan. The method of a scan created with assetConfigId `kermes-1-0-config` cannot be changed. `coco_zero_auto` is not accepted as a new method for any scan.",
             "example": "coco"
           }
         },
